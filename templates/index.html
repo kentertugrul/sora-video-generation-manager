@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sora Video Generation Manager</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎬 Sora Video Generation Manager</h1>
+            <p>Manage levels, titles, prompts, and generate personalized videos</p>
+        </header>
+
+        <!-- Tabs Navigation -->
+        <div class="tabs">
+            <button class="tab-button active" onclick="showTab('generate')">Generate Video</button>
+            <button class="tab-button" onclick="showTab('prompts')">Manage Prompts</button>
+            <button class="tab-button" onclick="showTab('levels')">Levels</button>
+            <button class="tab-button" onclick="showTab('jobs')">Video Jobs</button>
+            <button class="tab-button" onclick="showTab('logs')">Logs</button>
+        </div>
+
+        <div class="main-content">
+            <!-- Video Generation Form -->
+            <section class="card tab-content" id="tab-generate">
+                <h2>Generate Video</h2>
+                <form id="videoForm" enctype="multipart/form-data">
+                    <div class="form-group">
+                        <label for="user_id">User (Optional)</label>
+                        <select id="user_id" name="user_id">
+                            <option value="">Select a user (or enter name manually below)...</option>
+                            {% for user in users %}
+                            <option value="{{ user.id }}">{{ user.name }} ({{ user.email }}) - {{ user.title }} ({{ user.customers }} customers)</option>
+                            {% endfor %}
+                        </select>
+                        <small>Select a user to auto-fill fields, or enter name and customer count manually below</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="manual_name">Name *</label>
+                        <input type="text" id="manual_name" name="manual_name" placeholder="Enter name manually or select user above" required>
+                        <small>Enter the name for the video, or it will be auto-filled when a user is selected</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="level">Number of Customers *</label>
+                        <input type="number" id="level" name="level" min="3" step="1" required placeholder="Enter customer count (3, 5, 10, 15, 20, 30, 50, 75, 100, 150, 250, or 500)">
+                        <small>Automatically filled when a user is selected, or enter manually</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="title">Title Awarded *</label>
+                        <select id="title" name="title" required>
+                            <option value="">Auto-selected when user/customer count is chosen...</option>
+                            <option value="Atelier Initiate">Atelier Initiate (3 customers)</option>
+                            <option value="Essence Explorer">Essence Explorer (5 customers)</option>
+                            <option value="House Tastemaker">House Tastemaker (10 customers)</option>
+                            <option value="Perfume Prodigy">Perfume Prodigy (15 customers)</option>
+                            <option value="Essence Leader">Essence Leader (20 customers)</option>
+                            <option value="Signature Creator">Signature Creator (30 customers)</option>
+                            <option value="Brand Alchemist">Brand Alchemist (50 customers)</option>
+                            <option value="House Curator">House Curator (75 customers)</option>
+                            <option value="Legacy Perfumer">Legacy Perfumer (100 customers)</option>
+                            <option value="Master of Accord">Master of Accord (150 customers)</option>
+                            <option value="House Laureate">House Laureate (250 customers)</option>
+                            <option value="Signature Laureate">Signature Laureate (500 customers)</option>
+                        </select>
+                        <small>Automatically selected based on customer count, or choose manually</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="prompt">Video Prompt Template *</label>
+                        <textarea id="prompt" name="prompt" rows="15" required placeholder="Enter prompt template. Use {name} for user's name and {title} for the awarded title...">PROJECT: "{name} — {title}"
+
+STYLE: Stylised 3-D animation only; painterly PBR textures; soft-toon outlines; cinematic 24 fps; NO photorealism.
+
+PALETTE: Ivory, brushed steel, soft gold.
+
+SETTING: A small perfume atelier—workbench with flacons and pencil sketches; late-afternoon sunlight through a frosted window. Faint golden perfume mist hangs in the air.
+
+
+
+CHARACTERS:
+
+• {name} — thoughtful, quietly proud, wry smile.
+
+• MENTOR — calm British voice (off-screen only).
+
+
+
+CAMERA / LIGHTING:
+
+Slow dolly in as {name} polishes a bottle. A brass nameplate on the table reads: "{title} — {name}".
+
+Warm key light; gentle bloom on dust/mist motes.
+
+
+
+DIALOGUE:
+
+MENTOR (off): "Three customers already. How does it feel, {name}?"
+
+{name} (looks up, small smile): "Like I've just joined a secret society that smells better than it should."
+
+MENTOR (off): "You're not selling fragrance anymore. You're curating stories."
+
+{name} (raises QR card): "Then let's make the next one unforgettable."
+
+
+
+ON-SCREEN TEXT (final beat):
+
+"{name} — {title}"
+
+"Crafted by IFF. Freed from constraint."
+
+
+
+END CARD:
+
+"Scentwork — Tiny forever > Big once."</textarea>
+                        <small>User's name is automatically inserted when selected. Use {title} placeholder for the awarded title (will be replaced automatically)</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="reference_image">Reference Image or Video Override (Optional)</label>
+                        <input type="file" id="reference_image" name="reference_image" accept="image/*,video/*">
+                        <small>Optional: Override the level's default reference file. If not provided, the reference file set in "Manage Prompts" for this level will be used.</small>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="size">Video Size</label>
+                            <select id="size" name="size">
+                                <option value="1280x720" selected>1280x720 (16:9)</option>
+                                <option value="720x1280">720x1280 (9:16)</option>
+                                <option value="1024x1792">1024x1792</option>
+                                <option value="1792x1024">1792x1024</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="seconds">Duration (seconds)</label>
+                            <select id="seconds" name="seconds">
+                                <option value="4">4 seconds</option>
+                                <option value="8">8 seconds</option>
+                                <option value="12" selected>12 seconds</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">Generate Video</button>
+                </form>
+            </section>
+
+            <!-- Prompts Management -->
+            <section class="card tab-content" id="tab-prompts" style="display: none;">
+                <h2>Manage Prompts by Level</h2>
+                <p>Set custom prompts for each customer milestone. Prompts will automatically load when generating videos for users at that level.</p>
+                
+                <div class="prompt-selector">
+                    <label for="promptLevelSelect">Select Level to Edit:</label>
+                    <select id="promptLevelSelect" onchange="loadPromptForLevel()">
+                        <option value="">Choose a level...</option>
+                        {% for level in levels %}
+                        <option value="{{ level.children_count }}">{{ level.title }} ({{ level.children_count }} customers)</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div class="prompt-editor" id="promptEditor" style="display: none;">
+                    <div class="form-group">
+                        <label for="levelPrompt">Prompt Template for <span id="selectedLevelTitle"></span></label>
+                        <textarea id="levelPrompt" rows="20" placeholder="Enter prompt template. Use {name} for user's name and {title} for the awarded title..."></textarea>
+                        <small>Use {name} placeholder for the user's name and {title} for the awarded title</small>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="levelReferenceFile">Reference Image or Video for This Level</label>
+                        <input type="file" id="levelReferenceFile" name="levelReferenceFile" accept="image/*,video/*">
+                        <small>Upload a reference image or video that will be used for all videos at this level. Supported: JPG, PNG, GIF, MP4, MOV, AVI, WebM</small>
+                        <div id="currentReferenceFile" class="current-reference" style="margin-top: 10px; padding: 10px; background: #f8f9fa; border-radius: 8px; display: none;">
+                            <strong>Current reference:</strong> <span id="referenceFileName"></span>
+                            <button type="button" class="btn btn-small" onclick="removeReferenceFile()" style="margin-left: 10px;">Remove</button>
+                        </div>
+                    </div>
+                    
+                    <div style="display: flex; gap: 10px; align-items: center;">
+                        <button class="btn btn-primary" onclick="savePrompt()">Save Prompt for This Level</button>
+                        <button class="btn btn-secondary" onclick="uploadReferenceFile()" id="uploadRefBtn" style="display: none;">Upload Reference File</button>
+                        <span id="promptSaveStatus" class="save-status"></span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Levels Management -->
+            <section class="card tab-content" id="tab-levels" style="display: none;">
+                <h2>Levels Configuration</h2>
+                <div class="levels-list">
+                    {% for level in levels %}
+                    <div class="level-item">
+                        <div class="level-header">
+                            <span class="level-number">Level {{ level.level }}</span>
+                            <span class="level-title">{{ level.title }}</span>
+                        </div>
+                        <div class="level-details">
+                            <span class="children-count">👥 {{ level.children_count }} customers</span>
+                            <span class="description">{{ level.description }}</span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                <button class="btn btn-secondary" onclick="showAddLevelForm()">Add New Level</button>
+            </section>
+
+            <!-- Video Jobs Status -->
+            <section class="card tab-content" id="tab-jobs" style="display: none;">
+                <h2>Video Generation Jobs</h2>
+                <div id="jobsList" class="jobs-list">
+                    {% for job in jobs %}
+                    <div class="job-item" data-status="{{ job.status }}">
+                        <div class="job-header">
+                            <span class="job-user">{{ job.user_name }}</span>
+                            <span class="job-status status-{{ job.status }}">{{ job.status }}</span>
+                        </div>
+                        <div class="job-details">
+                            <span>{{ job.level }} customers - {{ job.title }}</span>
+                            <span class="job-time">{{ job.created_at }}</span>
+                        </div>
+                        {% if job.status == 'completed' and job.video_path %}
+                        <a href="/api/videos/download/{{ job.id }}" class="btn btn-small">Download Video</a>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+                <button class="btn btn-secondary" onclick="refreshJobs()">Refresh Status</button>
+            </section>
+
+            <!-- Logs Window -->
+            <section class="card tab-content" id="tab-logs" style="display: none;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                    <h2>System Logs</h2>
+                    <div>
+                        <button class="btn btn-secondary" onclick="clearLogs()">Clear Logs</button>
+                        <button class="btn btn-secondary" onclick="refreshLogs()">Refresh</button>
+                    </div>
+                </div>
+                <div id="logsContainer" class="logs-container">
+                    <div class="log-entry log-info">
+                        <span class="log-time">Loading logs...</span>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script>
+        function showTab(tabName) {
+            // Hide all tab contents
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.style.display = 'none';
+            });
+            
+            // Remove active class from all buttons
+            document.querySelectorAll('.tab-button').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            // Show selected tab
+            document.getElementById('tab-' + tabName).style.display = 'block';
+            
+            // Add active class to clicked button
+            event.target.classList.add('active');
+            
+            // Refresh jobs if jobs tab
+            if (tabName === 'jobs') {
+                refreshJobs();
+            }
+            
+            // Refresh logs if logs tab
+            if (tabName === 'logs') {
+                refreshLogs();
+            }
+        }
+        
+        async function loadPromptForLevel() {
+            const select = document.getElementById('promptLevelSelect');
+            const customerCount = parseInt(select.value);
+            const editor = document.getElementById('promptEditor');
+            const textarea = document.getElementById('levelPrompt');
+            const titleSpan = document.getElementById('selectedLevelTitle');
+            const currentRefDiv = document.getElementById('currentReferenceFile');
+            const refFileName = document.getElementById('referenceFileName');
+            const uploadBtn = document.getElementById('uploadRefBtn');
+            const refFileInput = document.getElementById('levelReferenceFile');
+            
+            if (!customerCount) {
+                editor.style.display = 'none';
+                return;
+            }
+            
+            // Find level title
+            const levelOption = select.options[select.selectedIndex];
+            const levelTitle = levelOption.text.split(' (')[0];
+            titleSpan.textContent = levelTitle;
+            
+            try {
+                const response = await fetch(`/api/prompts/${customerCount}`);
+                const data = await response.json();
+                textarea.value = data.prompt || '';
+                
+                // Show current reference file if exists
+                if (data.reference_file) {
+                    const fileName = data.reference_file.split('/').pop();
+                    refFileName.textContent = fileName;
+                    currentRefDiv.style.display = 'block';
+                } else {
+                    currentRefDiv.style.display = 'none';
+                }
+                
+                // Show upload button if file is selected
+                refFileInput.addEventListener('change', function() {
+                    if (this.files.length > 0) {
+                        uploadBtn.style.display = 'inline-block';
+                    } else {
+                        uploadBtn.style.display = 'none';
+                    }
+                });
+                
+                editor.style.display = 'block';
+            } catch (error) {
+                console.error('Error loading prompt:', error);
+                editor.style.display = 'block';
+            }
+        }
+        
+        async function uploadReferenceFile() {
+            const select = document.getElementById('promptLevelSelect');
+            const customerCount = parseInt(select.value);
+            const fileInput = document.getElementById('levelReferenceFile');
+            const statusSpan = document.getElementById('promptSaveStatus');
+            
+            if (!customerCount) {
+                alert('Please select a level first');
+                return;
+            }
+            
+            if (!fileInput.files || fileInput.files.length === 0) {
+                alert('Please select a file to upload');
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('reference_file', fileInput.files[0]);
+            
+            try {
+                const response = await fetch(`/api/prompts/${customerCount}/reference`, {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    statusSpan.textContent = '✓ Reference file uploaded!';
+                    statusSpan.style.color = 'green';
+                    
+                    // Update UI to show new reference file
+                    const refFileName = document.getElementById('referenceFileName');
+                    const currentRefDiv = document.getElementById('currentReferenceFile');
+                    refFileName.textContent = data.filename;
+                    currentRefDiv.style.display = 'block';
+                    fileInput.value = ''; // Clear input
+                    document.getElementById('uploadRefBtn').style.display = 'none';
+                    
+                    setTimeout(() => {
+                        statusSpan.textContent = '';
+                    }, 2000);
+                } else {
+                    throw new Error('Failed to upload');
+                }
+            } catch (error) {
+                statusSpan.textContent = '✗ Error uploading file';
+                statusSpan.style.color = 'red';
+            }
+        }
+        
+        async function removeReferenceFile() {
+            const select = document.getElementById('promptLevelSelect');
+            const customerCount = parseInt(select.value);
+            
+            if (!customerCount) {
+                return;
+            }
+            
+            // Update prompt data to remove reference file
+            try {
+                const response = await fetch(`/api/prompts/${customerCount}`);
+                const data = await response.json();
+                
+                // Update without reference file
+                await fetch(`/api/prompts/${customerCount}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        prompt: data.prompt,
+                        reference_file: null
+                    })
+                });
+                
+                // Reload prompt to update UI
+                loadPromptForLevel();
+            } catch (error) {
+                console.error('Error removing reference file:', error);
+            }
+        }
+        
+        let lastLogTimestamp = null;
+        let logsInitialized = false;
+        
+        async function refreshLogs() {
+            try {
+                const container = document.getElementById('logsContainer');
+                if (!container) return;
+                
+                let url = '/api/logs?limit=100';
+                if (lastLogTimestamp && logsInitialized) {
+                    url += `&since=${lastLogTimestamp}`;
+                }
+                
+                const response = await fetch(url);
+                const logs = await response.json();
+                
+                if (logs.length > 0) {
+                    // Clear container on first load
+                    if (!logsInitialized) {
+                        container.innerHTML = '';
+                        logsInitialized = true;
+                    }
+                    
+                    // Append new logs
+                    logs.forEach(log => {
+                        const logEntry = document.createElement('div');
+                        logEntry.className = `log-entry log-${log.level}`;
+                        
+                        const time = new Date(log.timestamp).toLocaleTimeString();
+                        const details = log.details ? JSON.stringify(log.details, null, 2) : '';
+                        
+                        logEntry.innerHTML = `
+                            <span class="log-time">${time}</span>
+                            <span class="log-level">${log.level}</span>
+                            <span class="log-message">${escapeHtml(log.message)}</span>
+                            ${details ? `<div class="log-details">${escapeHtml(details)}</div>` : ''}
+                        `;
+                        
+                        container.appendChild(logEntry);
+                        
+                        // Update last timestamp
+                        if (!lastLogTimestamp || log.timestamp > lastLogTimestamp) {
+                            lastLogTimestamp = log.timestamp;
+                        }
+                    });
+                    
+                    // Scroll to bottom
+                    container.scrollTop = container.scrollHeight;
+                    
+                    // Keep only last 200 entries in DOM
+                    const entries = container.querySelectorAll('.log-entry');
+                    if (entries.length > 200) {
+                        entries[0].remove();
+                    }
+                } else if (!logsInitialized) {
+                    container.innerHTML = '<div class="log-entry log-info"><span class="log-time">No logs yet</span></div>';
+                    logsInitialized = true;
+                }
+            } catch (error) {
+                console.error('Error refreshing logs:', error);
+                const container = document.getElementById('logsContainer');
+                if (container) {
+                    container.innerHTML = '<div class="log-entry log-error"><span class="log-message">Error loading logs</span></div>';
+                }
+            }
+        }
+        
+        async function clearLogs() {
+            try {
+                const response = await fetch('/api/logs/clear', {
+                    method: 'POST'
+                });
+                
+                if (response.ok) {
+                    document.getElementById('logsContainer').innerHTML = '<div class="log-entry log-info"><span class="log-time">Logs cleared</span></div>';
+                    lastLogTimestamp = null;
+                    logsInitialized = false;
+                }
+            } catch (error) {
+                console.error('Error clearing logs:', error);
+            }
+        }
+        
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        async function savePrompt() {
+            const select = document.getElementById('promptLevelSelect');
+            const customerCount = parseInt(select.value);
+            const textarea = document.getElementById('levelPrompt');
+            const statusSpan = document.getElementById('promptSaveStatus');
+            
+            if (!customerCount) {
+                alert('Please select a level first');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/api/prompts/${customerCount}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        prompt: textarea.value
+                    })
+                });
+                
+                if (response.ok) {
+                    statusSpan.textContent = '✓ Saved!';
+                    statusSpan.style.color = 'green';
+                    setTimeout(() => {
+                        statusSpan.textContent = '';
+                    }, 2000);
+                } else {
+                    throw new Error('Failed to save');
+                }
+            } catch (error) {
+                statusSpan.textContent = '✗ Error saving';
+                statusSpan.style.color = 'red';
+            }
+        }
+    </script>
+</body>
+</html>
+
